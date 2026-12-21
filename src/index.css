@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Kurale", Georgia, serif;
+  --font-sans: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-lavender-canvas: #DFCEF7;
+  --color-lavender-band: #D3BAF3;
+  --color-lavender-surface: #F5EEFE;
+  --color-lavender-soft: #E9DCFA;
+  --color-lavender-mid: #C2A3EB;
+  --color-lavender-accent: #743FB8;
+  --color-lavender-accent-dark: #5B2D96;
+  --color-ink-plum: #391D59;
+  --color-ink-body: #4F3173;
+  --color-ink-muted: #6D4C94;
+  --color-hairline: #C7ABEC;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-lavender-canvas);
+    color: var(--color-ink-plum);
+  }
+
+  h1, h2, .font-boutique {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* 3D Flip Card Utilities */
+.flip-perspective {
+  perspective: 1400px;
+}
+
+.flip-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.flip-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back-face {
+  transform: rotateY(180deg);
+}
+
+/* Glossy rounded satin button shimmer sweep */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-125%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 100%
+  );
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  transform: translateX(125%) skewX(-20deg);
+}
+
+/* Soft luminous sheen sweep over card photography on hover */
+.photo-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.photo-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-130%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 100%
+  );
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.group:hover .photo-sheen::after,
+.photo-sheen:hover::after {
+  transform: translateX(130%) skewX(-18deg);
+}
+
+/* Smooth infinite marquee for skincare ingredients strip */
+@keyframes editorial-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-editorial-marquee {
+  display: flex;
+  width: max-content;
+  animation: editorial-marquee 38s linear infinite;
+}
+
+.animate-editorial-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Delicate winter snowfall & frost crystal glint */
+@keyframes winter-snow-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(22px, 50vh, 0) rotate(160deg);
+  }
+  100% {
+    transform: translate3d(-16px, 110vh, 0) rotate(320deg);
+  }
+}
+
+@keyframes winter-twinkle {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.92) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16) rotate(18deg);
+  }
+}
+
+.winter-snowflake {
+  animation-name: winter-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.animate-winter-twinkle {
+  animation: winter-twinkle 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-marquee {
+    animation: none;
+  }
+  .btn-shimmer::after,
+  .photo-sheen::after,
+  .winter-snow-layer {
+    display: none;
+  }
+  .animate-winter-twinkle {
+    animation: none;
+  }
+}
+
+/* Boutique drop cap for long-form article openings */
+.editorial-dropcap::first-letter {
+  font-family: var(--font-serif);
+  font-size: 3.5rem;
+  line-height: 0.85;
+  float: left;
+  padding-right: 0.6rem;
+  padding-top: 0.15rem;
+  color: var(--color-lavender-accent);
+  font-weight: 400;
+}
+
+/* Lush lavender custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #DFCEF7;
+}
+::-webkit-scrollbar-thumb {
+  background: #B08AE0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8E5EC9;
+}

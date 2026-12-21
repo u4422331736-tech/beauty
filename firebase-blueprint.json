@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "LocalizedText": {
+      "title": "LocalizedText",
+      "description": "Trilingual text map supporting Ukrainian, Polish, and Russian.",
+      "type": "object",
+      "properties": {
+        "ua": { "type": "string", "maxLength": 12000 },
+        "pl": { "type": "string", "maxLength": 12000 },
+        "ru": { "type": "string", "maxLength": 12000 }
+      },
+      "required": ["ua", "pl", "ru"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Editorial beauty review article with trilingual text and linked product IDs.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "object", "description": "Trilingual article title (max 180 chars per lang)" },
+        "excerpt": { "type": "object", "description": "Trilingual short summary (max 450 chars per lang)" },
+        "content": { "type": "object", "description": "Trilingual full article text (max 12000 chars per lang)" },
+        "pros": { "type": "object", "description": "Trilingual newline-separated pros (max 1200 chars per lang)" },
+        "cons": { "type": "object", "description": "Trilingual newline-separated cons (max 1200 chars per lang)" },
+        "editorTip": { "type": "object", "description": "Trilingual editor note (max 1000 chars per lang)" },
+        "category": { "type": "string", "enum": ["face", "body", "hair"] },
+        "readTime": { "type": "number", "description": "Estimated reading time in minutes (1..60)" },
+        "coverImage": { "type": "string", "maxLength": 50000 },
+        "publishedDate": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "featured": { "type": "boolean" },
+        "linkedProductIds": { "type": "array", "description": "Up to 20 linked product document IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "content",
+        "pros",
+        "cons",
+        "editorTip",
+        "category",
+        "readTime",
+        "coverImage",
+        "publishedDate",
+        "featured",
+        "linkedProductIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Curated beauty product with trilingual descriptions, affiliate store link, and click counter.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "object", "description": "Trilingual product name (max 160 chars per lang)" },
+        "brand": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["face", "body", "hair"] },
+        "shortDesc": { "type": "object", "description": "Trilingual short description (max 320 chars per lang)" },
+        "fullDesc": { "type": "object", "description": "Trilingual full description (max 3000 chars per lang)" },
+        "ingredients": { "type": "string", "maxLength": 1500 },
+        "skinHairType": { "type": "object", "description": "Trilingual skin or hair type (max 180 chars per lang)" },
+        "priceUAH": { "type": "number" },
+        "pricePLN": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 50000 },
+        "galleryImages": { "type": "array", "description": "Up to 3 product photo URLs or compressed data URLs" },
+        "badge": { "type": "string", "enum": ["", "editor_choice", "hit", "tested"] },
+        "storeName": { "type": "string", "maxLength": 60 },
+        "affiliateUrl": { "type": "string", "maxLength": 1000, "pattern": "^https?://.+" },
+        "clicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "brand",
+        "category",
+        "shortDesc",
+        "fullDesc",
+        "ingredients",
+        "skinHairType",
+        "priceUAH",
+        "pricePLN",
+        "imageUrl",
+        "badge",
+        "storeName",
+        "affiliateUrl",
+        "clicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global editorial social links, storefront visibility controls, and affiliate revenue estimation parameters.",
+      "type": "object",
+      "properties": {
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "telegramUrl": { "type": "string", "maxLength": 300 },
+        "editorName": { "type": "string", "maxLength": 100 },
+        "showQuiz": { "type": "boolean" },
+        "showRoutine": { "type": "boolean" },
+        "showDupes": { "type": "boolean" },
+        "showVideos": { "type": "boolean" },
+        "winterTheme": { "type": "boolean" },
+        "defaultCommissionPct": { "type": "number" },
+        "estimatedConversionPct": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["instagramUrl", "tiktokUrl", "telegramUrl", "editorName", "updatedAt"]
+    },
+    "AffiliateOrder": {
+      "title": "AffiliateOrder",
+      "description": "Admin-only tracked affiliate order and referral commission payout record.",
+      "type": "object",
+      "properties": {
+        "orderDate": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "storeName": { "type": "string", "maxLength": 60 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productTitle": { "type": "string", "maxLength": 180 },
+        "orderAmountUAH": { "type": "number" },
+        "orderAmountPLN": { "type": "number" },
+        "commissionPct": { "type": "number" },
+        "earnedUAH": { "type": "number" },
+        "earnedPLN": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "paid"] },
+        "sourceChannel": { "type": "string", "enum": ["tiktok", "instagram", "telegram", "youtube", "direct", "other"] },
+        "utmCampaign": { "type": "string", "maxLength": 64 },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderDate",
+        "storeName",
+        "productId",
+        "productTitle",
+        "orderAmountUAH",
+        "orderAmountPLN",
+        "commissionPct",
+        "earnedUAH",
+        "earnedPLN",
+        "status",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoReel": {
+      "title": "VideoReel",
+      "description": "Short vertical beauty swatch or review reel linking to Instagram, TikTok, or YouTube Shorts.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "object", "description": "Trilingual video title (max 140 chars per lang)" },
+        "caption": { "type": "object", "description": "Trilingual short caption (max 420 chars per lang)" },
+        "platform": { "type": "string", "enum": ["instagram", "tiktok", "youtube"] },
+        "videoUrl": { "type": "string", "maxLength": 1000, "pattern": "^https?://.+" },
+        "coverImage": { "type": "string", "maxLength": 50000 },
+        "duration": { "type": "string", "maxLength": 16 },
+        "linkedProductId": { "type": "string", "maxLength": 128 },
+        "publishedDate": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "caption",
+        "platform",
+        "videoUrl",
+        "coverImage",
+        "duration",
+        "linkedProductId",
+        "publishedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DupeComparison": {
+      "title": "DupeComparison",
+      "description": "Editorial Luxe vs Budget beauty alternative comparison linked to a catalog product.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["face", "body", "hair"] },
+        "luxeBrand": { "type": "string", "maxLength": 80 },
+        "luxeName": { "type": "object", "description": "Trilingual luxury product name (max 160 chars per lang)" },
+        "luxePriceUAH": { "type": "number" },
+        "luxePricePLN": { "type": "number" },
+        "budgetProductId": { "type": "string", "maxLength": 128 },
+        "sharedActives": { "type": "string", "maxLength": 500 },
+        "verdict": { "type": "object", "description": "Trilingual editorial comparison verdict (max 800 chars per lang)" },
+        "similarityPct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "category",
+        "luxeBrand",
+        "luxeName",
+        "luxePriceUAH",
+        "luxePricePLN",
+        "budgetProductId",
+        "sharedActives",
+        "verdict",
+        "similarityPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Tracked partner store promo code with channel assignment and public copy counter.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 40 },
+        "storeName": { "type": "string", "maxLength": 60 },
+        "discountLabel": { "type": "string", "maxLength": 60 },
+        "channel": { "type": "string", "enum": ["all", "tiktok", "instagram", "telegram", "youtube"] },
+        "expiresAt": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "copies": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "storeName", "discountLabel", "channel", "expiresAt", "active", "copies", "note", "createdAt", "updatedAt"]
+    },
+    "UtmLink": {
+      "title": "UtmLink",
+      "description": "UTM-tagged social marketing link for TikTok, Instagram, Telegram, or YouTube with visit and affiliate click counters.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "enum": ["tiktok", "instagram", "telegram", "youtube", "other"] },
+        "medium": { "type": "string", "maxLength": 40 },
+        "campaignSlug": { "type": "string", "maxLength": 64 },
+        "targetSection": { "type": "string", "enum": ["home", "reviews", "catalog", "quiz", "dupes", "videos"] },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "visits": { "type": "number" },
+        "affiliateClicks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "source", "medium", "campaignSlug", "targetSection", "promoCode", "visits", "affiliateClicks", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized editorial administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Publicly readable beauty review articles; admin-only create, update, delete."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable curated cosmetic products; admin-only create/delete/edit, plus strict +1 public click increment."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoReel" },
+      "description": "Publicly readable beauty video swatch reels (Instagram/TikTok/YouTube); admin-only create, update, delete."
+    },
+    "/dupes/{dupeId}": {
+      "schema": { "$ref": "#/entities/DupeComparison" },
+      "description": "Publicly readable Luxe vs Budget dupe comparisons; admin-only create, update, delete."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable site social links and section visibility config (document ID 'site'); admin-only updates."
+    },
+    "/promoCodes/{promoId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Publicly readable store promo codes with strict +1 public copy counter; admin-only CRUD."
+    },
+    "/utmLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/UtmLink" },
+      "description": "Publicly readable UTM campaign links with strict +1 public visit and affiliate click counters; admin-only CRUD."
+    },
+    "/affiliateOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/AffiliateOrder" },
+      "description": "Admin-only affiliate referral orders and commission payout ledger."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin directory; strictly admin-only read/write to prevent PII leakage."
+    }
+  }
+}

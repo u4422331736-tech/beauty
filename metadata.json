@@ -1,0 +1,8 @@
+{
+  "name": "Remix AURA ÉDIT — Beauty Journal \u0026 Skincare Curation",
+  "description": "Авторський б\u0027юті-журнал із чесними оглядами косметики, розбором складів та перевіреними добірками догляду (UA / PL / RU).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

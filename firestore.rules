@@ -1,0 +1,572 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'u8507398526@gmail.com' ||
+        request.auth.token.email == 'u4422331736@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isLocalizedMap(m, maxLen) {
+      return m is map
+        && m.keys().hasAll(['ua', 'pl', 'ru'])
+        && m.keys().hasOnly(['ua', 'pl', 'ru'])
+        && m.ua is string && m.ua.size() <= maxLen
+        && m.pl is string && m.pl.size() <= maxLen
+        && m.ru is string && m.ru.size() <= maxLen;
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in ['face', 'body', 'hair'];
+    }
+
+    function isValidBadge(badge) {
+      return badge is string && badge in ['', 'editor_choice', 'hit', 'tested'];
+    }
+
+    function isValidPlatform(platform) {
+      return platform is string && platform in ['instagram', 'tiktok', 'youtube'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status is string && status in ['pending', 'confirmed', 'paid'];
+    }
+
+    function isValidTrafficChannel(ch) {
+      return ch is string && ch in ['', 'tiktok', 'instagram', 'telegram', 'youtube', 'direct', 'other'];
+    }
+
+    function isValidPromoChannel(ch) {
+      return ch is string && ch in ['all', 'tiktok', 'instagram', 'telegram', 'youtube'];
+    }
+
+    function isValidUtmSource(src) {
+      return src is string && src in ['tiktok', 'instagram', 'telegram', 'youtube', 'other'];
+    }
+
+    function isValidUtmTarget(sec) {
+      return sec is string && sec in ['home', 'reviews', 'catalog', 'quiz', 'dupes', 'videos'];
+    }
+
+    function isValidGalleryImages(arr) {
+      return arr is list
+        && arr.size() <= 3
+        && (arr.size() < 1 || (arr[0] is string && arr[0].size() <= 50000))
+        && (arr.size() < 2 || (arr[1] is string && arr[1].size() <= 50000))
+        && (arr.size() < 3 || (arr[2] is string && arr[2].size() <= 50000));
+    }
+
+    function isValidLinkedProducts(arr) {
+      return arr is list
+        && arr.size() <= 20
+        && (arr.size() == 0 || (arr[0] is string && isValidId(arr[0])));
+    }
+
+    // --- Entity Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'title', 'excerpt', 'content', 'pros', 'cons', 'editorTip',
+          'category', 'readTime', 'coverImage', 'publishedDate',
+          'featured', 'linkedProductIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'excerpt', 'content', 'pros', 'cons', 'editorTip',
+          'category', 'readTime', 'coverImage', 'publishedDate',
+          'featured', 'linkedProductIds', 'createdAt', 'updatedAt'
+        ])
+        && isLocalizedMap(data.title, 180)
+        && isLocalizedMap(data.excerpt, 450)
+        && isLocalizedMap(data.content, 12000)
+        && isLocalizedMap(data.pros, 1200)
+        && isLocalizedMap(data.cons, 1200)
+        && isLocalizedMap(data.editorTip, 1000)
+        && isValidCategory(data.category)
+        && data.readTime is int && data.readTime >= 1 && data.readTime <= 60
+        && data.coverImage is string && data.coverImage.size() <= 50000
+        && data.publishedDate is string && data.publishedDate.size() <= 20
+        && data.publishedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.featured is bool
+        && isValidLinkedProducts(data.linkedProductIds)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'brand', 'category', 'shortDesc', 'fullDesc', 'ingredients',
+          'skinHairType', 'priceUAH', 'pricePLN', 'imageUrl', 'badge',
+          'storeName', 'affiliateUrl', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'brand', 'category', 'shortDesc', 'fullDesc', 'ingredients',
+          'skinHairType', 'priceUAH', 'pricePLN', 'imageUrl', 'galleryImages', 'badge',
+          'storeName', 'affiliateUrl', 'clicks', 'createdAt', 'updatedAt'
+        ])
+        && isLocalizedMap(data.name, 160)
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && isValidCategory(data.category)
+        && isLocalizedMap(data.shortDesc, 320)
+        && isLocalizedMap(data.fullDesc, 3000)
+        && data.ingredients is string && data.ingredients.size() <= 1500
+        && isLocalizedMap(data.skinHairType, 180)
+        && data.priceUAH is number && data.priceUAH >= 0 && data.priceUAH <= 100000
+        && data.pricePLN is number && data.pricePLN >= 0 && data.pricePLN <= 25000
+        && data.imageUrl is string && data.imageUrl.size() <= 50000
+        && (!('galleryImages' in data) || isValidGalleryImages(data.galleryImages))
+        && isValidBadge(data.badge)
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60
+        && data.affiliateUrl is string && data.affiliateUrl.size() <= 1000
+        && data.affiliateUrl.matches('^https?://.+')
+        && data.clicks is int && data.clicks >= 0 && data.clicks <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['instagramUrl', 'tiktokUrl', 'telegramUrl', 'editorName', 'updatedAt'])
+        && data.keys().hasOnly([
+          'instagramUrl', 'tiktokUrl', 'telegramUrl', 'editorName',
+          'showQuiz', 'showRoutine', 'showDupes', 'showVideos', 'winterTheme',
+          'defaultCommissionPct', 'estimatedConversionPct', 'updatedAt'
+        ])
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300 && data.instagramUrl.matches('^https?://.+')
+        && data.tiktokUrl is string && data.tiktokUrl.size() <= 300 && data.tiktokUrl.matches('^https?://.+')
+        && data.telegramUrl is string && data.telegramUrl.size() <= 300 && data.telegramUrl.matches('^https?://.+')
+        && data.editorName is string && data.editorName.size() >= 1 && data.editorName.size() <= 100
+        && (!('showQuiz' in data) || data.showQuiz is bool)
+        && (!('showRoutine' in data) || data.showRoutine is bool)
+        && (!('showDupes' in data) || data.showDupes is bool)
+        && (!('showVideos' in data) || data.showVideos is bool)
+        && (!('winterTheme' in data) || data.winterTheme is bool)
+        && (!('defaultCommissionPct' in data) || (data.defaultCommissionPct is number && data.defaultCommissionPct >= 0 && data.defaultCommissionPct <= 50))
+        && (!('estimatedConversionPct' in data) || (data.estimatedConversionPct is number && data.estimatedConversionPct >= 0 && data.estimatedConversionPct <= 50))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAffiliateOrder(data) {
+      return data.keys().hasAll([
+          'orderDate', 'storeName', 'productId', 'productTitle',
+          'orderAmountUAH', 'orderAmountPLN', 'commissionPct',
+          'earnedUAH', 'earnedPLN', 'status', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderDate', 'storeName', 'productId', 'productTitle',
+          'orderAmountUAH', 'orderAmountPLN', 'commissionPct',
+          'earnedUAH', 'earnedPLN', 'status', 'sourceChannel',
+          'utmCampaign', 'promoCode', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.orderDate is string && data.orderDate.size() <= 20
+        && data.orderDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60
+        && data.productId is string && (data.productId == '' || isValidId(data.productId))
+        && data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 180
+        && data.orderAmountUAH is number && data.orderAmountUAH >= 0 && data.orderAmountUAH <= 500000
+        && data.orderAmountPLN is number && data.orderAmountPLN >= 0 && data.orderAmountPLN <= 120000
+        && data.commissionPct is number && data.commissionPct >= 0 && data.commissionPct <= 50
+        && data.earnedUAH is number && data.earnedUAH >= 0 && data.earnedUAH <= 250000
+        && data.earnedPLN is number && data.earnedPLN >= 0 && data.earnedPLN <= 60000
+        && isValidOrderStatus(data.status)
+        && (!('sourceChannel' in data) || isValidTrafficChannel(data.sourceChannel))
+        && (!('utmCampaign' in data) || (data.utmCampaign is string && data.utmCampaign.size() <= 64))
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 40))
+        && data.note is string && data.note.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCode(data) {
+      return data.keys().hasAll([
+          'code', 'storeName', 'discountLabel', 'channel', 'expiresAt',
+          'active', 'copies', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'storeName', 'discountLabel', 'channel', 'expiresAt',
+          'active', 'copies', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60
+        && data.discountLabel is string && data.discountLabel.size() >= 1 && data.discountLabel.size() <= 60
+        && isValidPromoChannel(data.channel)
+        && data.expiresAt is string && (data.expiresAt == '' || data.expiresAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        && data.active is bool
+        && data.copies is int && data.copies >= 0 && data.copies <= 100000000
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUtmLink(data) {
+      return data.keys().hasAll([
+          'label', 'source', 'medium', 'campaignSlug', 'targetSection',
+          'promoCode', 'visits', 'affiliateClicks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'label', 'source', 'medium', 'campaignSlug', 'targetSection',
+          'promoCode', 'visits', 'affiliateClicks', 'createdAt', 'updatedAt'
+        ])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && isValidUtmSource(data.source)
+        && data.medium is string && data.medium.size() >= 1 && data.medium.size() <= 40
+        && data.campaignSlug is string && data.campaignSlug.size() >= 1 && data.campaignSlug.size() <= 64
+        && data.campaignSlug.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidUtmTarget(data.targetSection)
+        && data.promoCode is string && data.promoCode.size() <= 40
+        && data.visits is int && data.visits >= 0 && data.visits <= 100000000
+        && data.affiliateClicks is int && data.affiliateClicks >= 0 && data.affiliateClicks <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'title', 'caption', 'platform', 'videoUrl', 'coverImage',
+          'duration', 'linkedProductId', 'publishedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'caption', 'platform', 'videoUrl', 'coverImage',
+          'duration', 'linkedProductId', 'publishedDate', 'createdAt', 'updatedAt'
+        ])
+        && isLocalizedMap(data.title, 140)
+        && isLocalizedMap(data.caption, 420)
+        && isValidPlatform(data.platform)
+        && data.videoUrl is string && data.videoUrl.size() <= 1000 && data.videoUrl.matches('^https?://.+')
+        && data.coverImage is string && data.coverImage.size() <= 50000
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 16
+        && data.linkedProductId is string
+        && (data.linkedProductId == '' || isValidId(data.linkedProductId))
+        && data.publishedDate is string && data.publishedDate.size() <= 20
+        && data.publishedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDupe(data) {
+      return data.keys().hasAll([
+          'category', 'luxeBrand', 'luxeName', 'luxePriceUAH', 'luxePricePLN',
+          'budgetProductId', 'sharedActives', 'verdict', 'similarityPct', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'luxeBrand', 'luxeName', 'luxePriceUAH', 'luxePricePLN',
+          'budgetProductId', 'sharedActives', 'verdict', 'similarityPct', 'createdAt', 'updatedAt'
+        ])
+        && isValidCategory(data.category)
+        && data.luxeBrand is string && data.luxeBrand.size() >= 1 && data.luxeBrand.size() <= 80
+        && isLocalizedMap(data.luxeName, 160)
+        && data.luxePriceUAH is number && data.luxePriceUAH >= 0 && data.luxePriceUAH <= 150000
+        && data.luxePricePLN is number && data.luxePricePLN >= 0 && data.luxePricePLN <= 40000
+        && isValidId(data.budgetProductId)
+        && data.sharedActives is string && data.sharedActives.size() <= 500
+        && isLocalizedMap(data.verdict, 800)
+        && data.similarityPct is int && data.similarityPct >= 50 && data.similarityPct <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: articles ---
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && existing().category in ['face', 'body', 'hair'];
+      allow list: if resource.data.category in ['face', 'body', 'hair'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidArticle(incoming())
+        && isVerifiedUser()
+        && isValidId(articleId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'excerpt', 'content', 'pros', 'cons', 'editorTip',
+          'category', 'readTime', 'coverImage', 'publishedDate',
+          'featured', 'linkedProductIds', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(articleId) && isAdmin();
+    }
+
+    // --- Collection: products ---
+    match /products/{productId} {
+      allow get: if isValidId(productId) && existing().category in ['face', 'body', 'hair'];
+      allow list: if resource.data.category in ['face', 'body', 'hair'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidProduct(incoming())
+        && isValidId(productId)
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Admin product edit
+          (
+            isVerifiedUser()
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'brand', 'category', 'shortDesc', 'fullDesc', 'ingredients',
+              'skinHairType', 'priceUAH', 'pricePLN', 'imageUrl', 'galleryImages', 'badge',
+              'storeName', 'affiliateUrl', 'clicks', 'updatedAt'
+            ])
+            && isAdmin()
+          )
+          ||
+          // Action 2: Public affiliate click counter (+1 strictly)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['clicks'])
+            && incoming().clicks is int
+            && incoming().clicks == existing().clicks + 1
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
+    }
+
+    // --- Collection: videos ---
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && existing().platform in ['instagram', 'tiktok', 'youtube'];
+      allow list: if resource.data.platform in ['instagram', 'tiktok', 'youtube'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidVideo(incoming())
+        && isVerifiedUser()
+        && isValidId(videoId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'caption', 'platform', 'videoUrl', 'coverImage',
+          'duration', 'linkedProductId', 'publishedDate', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(videoId) && isAdmin();
+    }
+
+    // --- Collection: dupes ---
+    match /dupes/{dupeId} {
+      allow get: if isValidId(dupeId) && existing().category in ['face', 'body', 'hair'];
+      allow list: if resource.data.category in ['face', 'body', 'hair'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(dupeId)
+        && isValidDupe(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidDupe(incoming())
+        && isVerifiedUser()
+        && isValidId(dupeId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'luxeBrand', 'luxeName', 'luxePriceUAH', 'luxePricePLN',
+          'budgetProductId', 'sharedActives', 'verdict', 'similarityPct', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(dupeId) && isAdmin();
+    }
+
+    // --- Collection: settings ---
+    match /settings/{settingId} {
+      allow get: if settingId == 'site';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && settingId == 'site'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidSiteSettings(incoming())
+        && isVerifiedUser()
+        && settingId == 'site'
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'instagramUrl', 'tiktokUrl', 'telegramUrl', 'editorName',
+          'showQuiz', 'showRoutine', 'showDupes', 'showVideos', 'winterTheme',
+          'defaultCommissionPct', 'estimatedConversionPct', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- Collection: promoCodes ---
+    match /promoCodes/{promoId} {
+      allow get: if isValidId(promoId) && existing().channel in ['all', 'tiktok', 'instagram', 'telegram', 'youtube'];
+      allow list: if resource.data.channel in ['all', 'tiktok', 'instagram', 'telegram', 'youtube'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(promoId)
+        && isValidPromoCode(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidPromoCode(incoming())
+        && isValidId(promoId)
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isVerifiedUser()
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'storeName', 'discountLabel', 'channel', 'expiresAt',
+              'active', 'copies', 'note', 'updatedAt'
+            ])
+            && isAdmin()
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['copies'])
+            && incoming().copies is int
+            && incoming().copies == existing().copies + 1
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(promoId) && isAdmin();
+    }
+
+    // --- Collection: utmLinks ---
+    match /utmLinks/{linkId} {
+      allow get: if isValidId(linkId) && existing().source in ['tiktok', 'instagram', 'telegram', 'youtube', 'other'];
+      allow list: if resource.data.source in ['tiktok', 'instagram', 'telegram', 'youtube', 'other'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(linkId)
+        && isValidUtmLink(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidUtmLink(incoming())
+        && isValidId(linkId)
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isVerifiedUser()
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'label', 'source', 'medium', 'campaignSlug', 'targetSection',
+              'promoCode', 'visits', 'affiliateClicks', 'updatedAt'
+            ])
+            && isAdmin()
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['visits'])
+            && incoming().visits is int
+            && incoming().visits == existing().visits + 1
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['affiliateClicks'])
+            && incoming().affiliateClicks is int
+            && incoming().affiliateClicks == existing().affiliateClicks + 1
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(linkId) && isAdmin();
+    }
+
+    // --- Collection: affiliateOrders (Admin-Only Financial Ledger) ---
+    match /affiliateOrders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin() && resource.data.status in ['pending', 'confirmed', 'paid'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidAffiliateOrder(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isValidAffiliateOrder(incoming())
+        && isVerifiedUser()
+        && isValidId(orderId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderDate', 'storeName', 'productId', 'productTitle',
+          'orderAmountUAH', 'orderAmountPLN', 'commissionPct',
+          'earnedUAH', 'earnedPLN', 'status', 'sourceChannel',
+          'utmCampaign', 'promoCode', 'note', 'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(orderId) && isAdmin();
+    }
+
+    // --- Collection: admins (PII Isolated) ---
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin() && resource.data.role == 'admin';
+
+      allow create: if isVerifiedUser()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isValidAdminUser(incoming())
+        && isVerifiedUser()
+        && isValidId(adminId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role'])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser() && isValidId(adminId) && isAdmin();
+    }
+  }
+}
