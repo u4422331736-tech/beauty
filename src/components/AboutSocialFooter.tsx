@@ -256,6 +256,9 @@ export const AboutSocialFooter: React.FC<AboutSocialFooterProps> = ({
               <p className="text-xs sm:text-[13px] leading-[1.78] text-[#E2D4F5]">
                 {t.footer.disclaimer}
               </p>
+              <p className="mt-3 text-xs text-[#CAAFE8]/90 select-all">
+                Verification code: <span className="font-bold text-[#FAF6FE]">f18b</span>
+              </p>
             </div>
           </div>
 
